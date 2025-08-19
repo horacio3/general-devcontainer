@@ -1,0 +1,141 @@
+name: DevContainer Comprehensive Testing
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+  workflow_dispatch:
+
+jobs:
+  devcontainer-validation:
+    name: DevContainer Environment Validation
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Validate DevContainer Environment
+        uses: devcontainers/ci@v0.3
+        with:
+          runCmd: |
+            echo "=== DevContainer Environment Validation ==="
+            
+            # Test core development tools
+            echo "Testing core development tools..."
+            python3 --version
+            node --version
+            npm --version
+            
+            # Test AWS tools
+            echo "Testing AWS tools..."
+            aws --version
+            terraform --version
+            terragrunt --version
+            
+            # Test AI/ML tools
+            echo "Testing AI/ML tools..."
+            claude --version || echo "Claude CLI not available"
+            
+            # Test shell and utilities
+            echo "Testing shell utilities..."
+            git --version
+            curl --version | head -1
+            jq --version
+            
+            # Test Python packages if requirements exist
+            if [ -f "requirements.txt" ]; then
+              echo "Installing Python requirements..."
+              pip install -r requirements.txt
+            fi
+            
+            # Test if this is a valid development environment
+            echo "Environment validation completed successfully"
+        env:
+          DEFAULT_PYTHON_VERSION: 3.12.9
+          AWS_CONFIG_ENABLED: false
+          DEFAULT_GIT_BRANCH: master
+
+  documentation-tests:
+    name: Documentation Structure Tests
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Test Documentation Structure in DevContainer
+        uses: devcontainers/ci@v0.3
+        with:
+          runCmd: |
+            echo "=== Documentation Structure Tests ==="
+            
+            # Validate directory structure
+            echo "Checking required directories..."
+            test -d docs/ && echo "✓ docs/ directory exists" || echo "✗ docs/ directory missing"
+            test -d ai/ && echo "✓ ai/ directory exists" || echo "✗ ai/ directory missing"
+            
+            # Check for key documentation files
+            echo "Checking key documentation files..."
+            test -f README.md && echo "✓ README.md exists" || echo "✗ README.md missing"
+            
+            # Count documentation files
+            echo "Documentation file counts:"
+            echo "- Markdown files in docs/: $(find docs/ -name "*.md" 2>/dev/null | wc -l)"
+            echo "- Markdown files in ai/: $(find ai/ -name "*.md" 2>/dev/null | wc -l)"
+            
+            # Validate markdown files (if markdownlint is available)
+            if command -v markdownlint >/dev/null 2>&1; then
+              echo "Running markdown linting..."
+              markdownlint README.md docs/ ai/ || echo "Markdown linting found issues"
+            fi
+            
+            echo "Documentation structure tests completed"
+
+  project-template-validation:
+    name: Project Template Validation
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Validate Project Template Structure
+        uses: devcontainers/ci@v0.3
+        with:
+          runCmd: |
+            echo "=== Project Template Validation ==="
+            
+            # Check for template files
+            echo "Checking template structure..."
+            if [ -d "docs/templates/" ]; then
+              echo "✓ Template directory exists"
+              find docs/templates/ -name "*.md" -o -name "*.tsx" -o -name "*.ts" | head -10
+            fi
+            
+            # Check for AI rules and tasks
+            if [ -d "ai/rules/" ]; then
+              echo "✓ AI rules directory exists"
+              find ai/rules/ -name "*.md" | wc -l | xargs echo "AI rule files:"
+            fi
+            
+            if [ -d "ai/tasks/" ]; then
+              echo "✓ AI tasks directory exists"
+              find ai/tasks/ -name "*.md" | wc -l | xargs echo "AI task files:"
+            fi
+            
+            # Validate DevContainer configuration
+            if [ -f ".devcontainer/devcontainer.json" ]; then
+              echo "✓ DevContainer configuration exists"
+              # Basic JSON validation
+              python3 -m json.tool .devcontainer/devcontainer.json > /dev/null && echo "✓ DevContainer JSON is valid" || echo "✗ DevContainer JSON is invalid"
+            fi
+            
+            echo "Project template validation completed"

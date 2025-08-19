@@ -1,0 +1,39 @@
+# Cursor Rules - Centralized Agent Guidelines
+
+Following Zach Davis's LaunchDarkly pattern: "Hey, if you want TypeScript guidelines, go find this file in agents."
+
+## Core Development Guidelines
+For project-specific development patterns and standards, reference the centralized rules in `/ai/rules/`:
+
+### Backend Development
+- **API Development**: See `ai/rules/backend/api-essentials.md`
+- **Authentication**: See `ai/rules/backend/auth-essentials.md` 
+- **Database**: See `ai/rules/backend/database-essentials.md`
+
+### Frontend Development
+- **React/TypeScript**: See `ai/rules/frontend/component-essentials.md`
+
+### Platform & Infrastructure
+- **Platform Standards**: See `ai/rules/platform/platform-essentials.md`
+
+### Security
+- **Security Patterns**: See `ai/rules/security/security-essentials.md`
+- **Compliance**: See `ai/rules/security/compliance-frameworks.md`
+
+### Shared Standards
+- **Code Quality**: See `ai/rules/shared/coding-standards.md`
+- **Templates**: See `ai/rules/shared/template-structure.md`
+
+## Project Context
+This is an Uppy-powered SPA project with JWT magic links and S3 pre-signed URLs. See `CLAUDE.md` for project overview and architecture.
+
+**Key Technologies:**
+- Frontend: React, TypeScript, Uppy, Tailwind CSS
+- Backend: Node.js, AWS Lambda, JWT, AWS SDK v3
+- Infrastructure: Terraform, AWS (S3, CloudFront, API Gateway)
+
+## Important Reminders
+- NEVER create files unless absolutely necessary
+- ALWAYS prefer editing existing files over creating new ones
+- NEVER proactively create documentation files unless explicitly requested
+- Reference the centralized `/ai/rules/` for all development standards

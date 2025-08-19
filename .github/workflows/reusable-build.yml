@@ -1,0 +1,174 @@
+name: Reusable Build Workflow
+
+on:
+  workflow_call:
+    inputs:
+      component:
+        description: 'Component to build (frontend or backend)'
+        required: true
+        type: string
+      node-version:
+        description: 'Node.js version to use'
+        required: false
+        default: '20'
+        type: string
+      environment:
+        description: 'Target environment'
+        required: false
+        default: 'dev'
+        type: string
+      run-tests:
+        description: 'Whether to run tests'
+        required: false
+        default: true
+        type: boolean
+      upload-artifacts:
+        description: 'Whether to upload build artifacts'
+        required: false
+        default: true
+        type: boolean
+    outputs:
+      build-success:
+        description: 'Whether the build was successful'
+        value: ${{ jobs.build.outputs.success }}
+      artifact-name:
+        description: 'Name of the uploaded artifact'
+        value: ${{ jobs.build.outputs.artifact-name }}
+
+jobs:
+  build:
+    name: Build ${{ inputs.component }}
+    runs-on: ubuntu-latest
+    container:
+      image: node:${{ inputs.node-version }}
+      options: --user root
+    outputs:
+      success: ${{ steps.build-result.outputs.success }}
+      artifact-name: ${{ steps.upload.outputs.artifact-name }}
+    
+    defaults:
+      run:
+        working-directory: ./${{ inputs.component }}
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install system dependencies
+        run: |
+          apt update && apt install -y \
+            less git procps sudo fzf zsh man-db unzip gnupg2 \
+            iptables ipset iproute2 dnsutils aggregate jq \
+            gettext-base
+      
+      - name: Cache dependencies
+        uses: actions/cache@v3
+        with:
+          path: |
+            ${{ inputs.component }}/node_modules
+            ~/.npm
+          key: ${{ runner.os }}-${{ inputs.component }}-${{ hashFiles(format('{0}/package-lock.json', inputs.component)) }}
+          restore-keys: |
+            ${{ runner.os }}-${{ inputs.component }}-
+            ${{ runner.os }}-
+      
+      - name: Install dependencies
+        run: |
+          echo "Installing dependencies for ${{ inputs.component }}..."
+          npm ci --prefer-offline --no-audit
+      
+      - name: Run linting
+        run: |
+          echo "Running linting for ${{ inputs.component }}..."
+          npm run lint
+      
+      - name: Run type checking
+        if: inputs.component == 'frontend'
+        run: |
+          echo "Running type checking for ${{ inputs.component }}..."
+          npm run typecheck
+      
+      - name: Run tests
+        if: inputs.run-tests
+        run: |
+          echo "Running tests for ${{ inputs.component }}..."
+          if [[ "${{ inputs.component }}" == "frontend" ]]; then
+            npm run test -- --coverage --reporter=verbose
+          else
+            npm run test:coverage
+          fi
+        env:
+          CI: true
+      
+      - name: Upload test coverage
+        if: inputs.run-tests
+        uses: codecov/codecov-action@v3
+        with:
+          directory: ${{ inputs.component }}/coverage
+          flags: ${{ inputs.component }}
+          name: ${{ inputs.component }}-coverage
+          fail_ci_if_error: false
+      
+      - name: Build application
+        run: |
+          echo "Building ${{ inputs.component }}..."
+          if [[ "${{ inputs.component }}" == "frontend" ]]; then
+            npm run build
+          else
+            npm run build
+            npm run package
+          fi
+        env:
+          NODE_ENV: production
+          VITE_ENVIRONMENT: ${{ inputs.environment }}
+      
+      - name: Verify build output
+        run: |
+          echo "Verifying build output for ${{ inputs.component }}..."
+          if [[ "${{ inputs.component }}" == "frontend" ]]; then
+            ls -la dist/
+            echo "Build size:"
+            du -sh dist/
+          else
+            ls -la dist/
+            echo "Package files:"
+            ls -la dist/*.zip 2>/dev/null || echo "No zip files found"
+          fi
+      
+      - name: Upload build artifacts
+        id: upload
+        if: inputs.upload-artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.component }}-build-${{ inputs.environment }}-${{ github.run_number }}
+          path: |
+            ${{ inputs.component }}/dist/
+          retention-days: 30
+      
+      - name: Set build result
+        id: build-result
+        run: echo "success=true" >> $GITHUB_OUTPUT
+      
+      - name: Build summary
+        run: |
+          echo "## 🏗️ Build Summary for ${{ inputs.component }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Component:** ${{ inputs.component }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Environment:** ${{ inputs.environment }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Node Version:** ${{ inputs.node-version }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Tests Run:** ${{ inputs.run-tests }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          if [[ "${{ inputs.component }}" == "frontend" ]]; then
+            echo "**Build Output:**" >> $GITHUB_STEP_SUMMARY
+            echo "```" >> $GITHUB_STEP_SUMMARY
+            find dist/ -type f | head -10 >> $GITHUB_STEP_SUMMARY
+            echo "```" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "**Lambda Packages:**" >> $GITHUB_STEP_SUMMARY
+            echo "```" >> $GITHUB_STEP_SUMMARY
+            ls -la dist/*.zip 2>/dev/null || echo "No packages found" >> $GITHUB_STEP_SUMMARY
+            echo "```" >> $GITHUB_STEP_SUMMARY
+          fi
+          
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "✅ Build completed successfully!" >> $GITHUB_STEP_SUMMARY

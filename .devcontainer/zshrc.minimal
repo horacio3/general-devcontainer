@@ -1,0 +1,35 @@
+export ZSH="/home/node/.oh-my-zsh"
+ZSH_THEME="powerlevel10k/powerlevel10k"
+plugins=(git zsh-autosuggestions fzf)
+source $ZSH/oh-my-zsh.sh
+
+# FZF configuration - check if files exist before sourcing
+if [[ -f /usr/share/doc/fzf/examples/key-bindings.zsh ]]; then
+    source /usr/share/doc/fzf/examples/key-bindings.zsh
+fi
+if [[ -f /usr/share/doc/fzf/examples/completion.zsh ]]; then
+    source /usr/share/doc/fzf/examples/completion.zsh
+fi
+
+# Alternative fzf paths (in case of different installation)
+if [[ -f /usr/share/fzf/key-bindings.zsh ]]; then
+    source /usr/share/fzf/key-bindings.zsh
+fi
+if [[ -f /usr/share/fzf/completion.zsh ]]; then
+    source /usr/share/fzf/completion.zsh
+fi
+
+# History configuration
+export PROMPT_COMMAND='history -a' && export HISTFILE=/commandhistory/.bash_history
+
+# Load powerlevel10k configuration
+[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+
+# Environment variables (will be set by postcreate script if needed)
+export PATH="$PATH:/home/node/.local/bin"
+
+# initialise completions with ZSH's compinit
+autoload -Uz compinit && compinit
+
+# Disable Oh My Zsh updates
+zstyle ':omz:update' mode disabled

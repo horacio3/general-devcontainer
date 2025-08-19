@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "awslabs.ccapi-mcp-server": {
+      "command": "uvx awslabs.ccapi-mcp-server@latest",
+      "env": {
+        "AWS_PROFILE": "default",
+        "AWS_REGION": "us-east-1",
+        "FASTMCP_LOG_LEVEL": "ERROR"
+      },
+      "disabled": false,
+      "autoApprove": [],
+      "args": []
+    }
+  },
+  "global": {
+    "logging": {
+      "level": "info"
+    }
+  }
+}
