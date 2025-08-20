@@ -19,16 +19,10 @@
     "AI_DOCS_PATH": "${containerWorkspaceFolder}/docs",
     "AI_RULES_PATH": "${containerWorkspaceFolder}/agents/rules",
     "AI_SHARED_CONFIG": "/home/node/.ai-shared",
-    "MCP_CONFIG_PATH": "${containerWorkspaceFolder}/.mcp.json"
+    "MCP_CONFIG_PATH": "${containerWorkspaceFolder}/.mcp.json",
+    "SSH_AUTH_SOCK": "${localEnv:SSH_AUTH_SOCK}"
   },
-  "runArgs": [
-    "--cap-add=NET_ADMIN",
-    "--cap-add=NET_RAW",
-    "-v",
-    "${env:SSH_AUTH_SOCK}:/ssh-agent",
-    "-e",
-    "SSH_AUTH_SOCK=/ssh-agent"
-  ],
+  "runArgs": ["--cap-add=NET_ADMIN", "--cap-add=NET_RAW"],
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
   "features": {
     "ghcr.io/devcontainers-extra/features/apt-get-packages:1": {
