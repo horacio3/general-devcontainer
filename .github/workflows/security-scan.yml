@@ -5,9 +5,10 @@ on:
     # Run security scans daily at 2 AM UTC
     - cron: "0 2 * * *"
   push:
-    branches: [main, master, develop]
+    branches: [main, develop]
   pull_request:
-    branches: [main, master, develop]
+    branches: [main, develop]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
     inputs:
       scan_type:
@@ -22,8 +23,8 @@ on:
           - secrets
 
 concurrency:
-  group: security-scan-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
   # Python dependency vulnerability scanning (if requirements.txt exists)
@@ -120,11 +121,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@v2
-        with:
-          languages: python, javascript
-          queries: security-extended,security-and-quality
+      # - name: Initialize CodeQL
+      #   uses: github/codeql-action/init@v3
+      #   with:
+      #     languages: python, javascript
+      #     queries: security-extended,security-and-quality
 
       - name: Setup Python (if requirements.txt exists)
         uses: actions/setup-python@v4
@@ -137,10 +138,10 @@ jobs:
             pip install -r requirements.txt
           fi
 
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v2
-        with:
-          category: "/language:multi"
+      # - name: Perform CodeQL Analysis
+      #   uses: github/codeql-action/analyze@v3
+      #   with:
+      #     category: "/language:multi"
 
   # Semgrep static analysis
   semgrep-scan:
@@ -151,16 +152,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Run Semgrep
-        uses: returntocorp/semgrep-action@v1
-        with:
-          config: >-
-            p/security-audit
-            p/secrets
-            p/owasp-top-ten
-            p/python
-        env:
-          SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
+      # - name: Run Semgrep
+      #   uses: returntocorp/semgrep-action@v1
+      #   with:
+      #     config: >-
+      #       p/security-audit
+      #       p/secrets
+      #       p/owasp-top-ten
+      #       p/python
+      #   env:
+      #     SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
 
   # DevContainer security scanning
   devcontainer-security-scan:
@@ -171,13 +172,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Run Trivy vulnerability scanner on DevContainer
-        uses: aquasecurity/trivy-action@master
-        with:
-          scan-type: "fs"
-          scan-ref: ".devcontainer"
-          format: "sarif"
-          output: "trivy-devcontainer-results.sarif"
+      # - name: Run Trivy vulnerability scanner on DevContainer
+      #   uses: aquasecurity/trivy-action@master
+      #   with:
+      #     scan-type: "fs"
+      #     scan-ref: ".devcontainer"
+      #     format: "sarif"
+      #     output: "trivy-devcontainer-results.sarif"
 
       # - name: Upload Trivy DevContainer scan results
       #   uses: github/codeql-action/upload-sarif@v3

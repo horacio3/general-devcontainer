@@ -48,6 +48,7 @@ sudo chmod -R 755 /home/node/.claude
 
 # Install Playwright
 echo "🤖 Installing Playwright..."
+sudo npm install @playwright/test
 sudo npx --yes playwright install
 sudo npx playwright install-deps
 sudo npx playwright install chromium

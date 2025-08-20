@@ -2,9 +2,9 @@ name: DevContainer Comprehensive Testing
 
 on:
   push:
-    branches: [main, master, develop]
+    branches: [main, develop]
   pull_request:
-    branches: [main, master, develop]
+    branches: [main, develop]
     types: [opened, synchronize, reopened]
   workflow_dispatch:
 

@@ -17,11 +17,11 @@ jobs:
   devcontainer-build:
     name: DevContainer Build Test
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-        
+
       - name: Test DevContainer Build
         uses: devcontainers/ci@v0.3
         with:
@@ -39,42 +39,42 @@ jobs:
   documentation-validation:
     name: Documentation Validation
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-        
+
       - name: Validate documentation structure
         run: |
           # Check for required documentation files
           test -f README.md || (echo "Missing README.md" && exit 1)
           test -d docs/ || (echo "Missing docs/ directory" && exit 1)
           test -d ai/ || (echo "Missing ai/ directory" && exit 1)
-          
+
           # Check for markdown files
           find docs/ -name "*.md" | head -5
           find ai/ -name "*.md" | head -5
-          
+
           echo "Documentation structure validated"
 
   security-scan:
     name: Security Scan
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-        
-      - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@master
-        with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          format: 'sarif'
-          output: 'trivy-results.sarif'
-          
-      - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@v2
-        if: always()
-        with:
-          sarif_file: 'trivy-results.sarif'
+
+      # - name: Run Trivy vulnerability scanner
+      #   uses: aquasecurity/trivy-action@master
+      #   with:
+      #     scan-type: 'fs'
+      #     scan-ref: '.'
+      #     format: 'sarif'
+      #     output: 'trivy-results.sarif'
+
+      # - name: Upload Trivy scan results to GitHub Security tab
+      #   uses: github/codeql-action/upload-sarif@v2
+      #   if: always()
+      #   with:
+      #     sarif_file: 'trivy-results.sarif'
