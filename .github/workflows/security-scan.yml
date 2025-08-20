@@ -3,7 +3,7 @@ name: Security Scanning
 on:
   schedule:
     # Run security scans daily at 2 AM UTC
-    - cron: '0 2 * * *'
+    - cron: "0 2 * * *"
   push:
     branches: [main, master, develop]
   pull_request:
@@ -11,9 +11,9 @@ on:
   workflow_dispatch:
     inputs:
       scan_type:
-        description: 'Type of security scan'
+        description: "Type of security scan"
         required: true
-        default: 'all'
+        default: "all"
         type: choice
         options:
           - all
@@ -31,15 +31,15 @@ jobs:
     name: Python Dependency Vulnerability Scan
     runs-on: ubuntu-latest
     if: github.event.inputs.scan_type == 'all' || github.event.inputs.scan_type == 'dependencies' || github.event.inputs.scan_type == ''
-    
+
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Setup Python
         uses: actions/setup-python@v4
         with:
-          python-version: '3.12'
-      
+          python-version: "3.12"
+
       - name: Check for Python dependencies
         id: check-python
         run: |
@@ -48,28 +48,28 @@ jobs:
           else
             echo "has-requirements=false" >> $GITHUB_OUTPUT
           fi
-      
+
       - name: Install Python dependencies and scan
         if: steps.check-python.outputs.has-requirements == 'true'
         run: |
           echo "## Python Security Scan Results" > security-report.md
-          
+
           # Install safety for vulnerability scanning
           pip install safety
-          
+
           # Install dependencies
           pip install -r requirements.txt
-          
+
           # Run safety check
           safety check --json > safety-results.json || true
-          
+
           if [ -s safety-results.json ]; then
             echo "⚠️ Python vulnerabilities found" >> security-report.md
             safety check >> security-report.md || true
           else
             echo "✅ No Python vulnerabilities found" >> security-report.md
           fi
-      
+
       - name: Upload Python security report
         if: steps.check-python.outputs.has-requirements == 'true'
         uses: actions/upload-artifact@v4
@@ -83,20 +83,25 @@ jobs:
     name: Secret Scanning
     runs-on: ubuntu-latest
     if: github.event.inputs.scan_type == 'all' || github.event.inputs.scan_type == 'secrets' || github.event.inputs.scan_type == ''
-    
+
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      
+
+      - name: Set base and head for TruffleHog
+        id: trufflehog-commits
+        run: |
+          echo "base_commit=${{ github.event.before }}" >> $GITHUB_OUTPUT
+          echo "head_commit=${{ github.event.after }}" >> $GITHUB_OUTPUT
       - name: Run TruffleHog
         uses: trufflesecurity/trufflehog@main
         with:
           path: ./
-          base: ${{ github.event.repository.default_branch }}
-          head: HEAD
+          base: ${{ steps.trufflehog-commits.outputs.base_commit }}
+          head: ${{ steps.trufflehog-commits.outputs.head_commit }}
           extra_args: --debug --only-verified
-      
+
       - name: Run gitleaks
         uses: gitleaks/gitleaks-action@v2
         env:
@@ -111,27 +116,27 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    
+
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v2
         with:
           languages: python, javascript
           queries: security-extended,security-and-quality
-      
+
       - name: Setup Python (if requirements.txt exists)
         uses: actions/setup-python@v4
         with:
-          python-version: '3.12'
-      
+          python-version: "3.12"
+
       - name: Install Python dependencies if they exist
         run: |
           if [ -f "requirements.txt" ]; then
             pip install -r requirements.txt
           fi
-      
+
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v2
         with:
@@ -142,10 +147,10 @@ jobs:
     name: Semgrep Security Scan
     runs-on: ubuntu-latest
     if: github.event.inputs.scan_type == 'all' || github.event.inputs.scan_type == 'code' || github.event.inputs.scan_type == ''
-    
+
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Run Semgrep
         uses: returntocorp/semgrep-action@v1
         with:
@@ -162,45 +167,45 @@ jobs:
     name: DevContainer Security Scan
     runs-on: ubuntu-latest
     if: github.event.inputs.scan_type == 'all' || github.event.inputs.scan_type == 'code' || github.event.inputs.scan_type == ''
-    
+
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Run Trivy vulnerability scanner on DevContainer
         uses: aquasecurity/trivy-action@master
         with:
-          scan-type: 'fs'
-          scan-ref: '.devcontainer'
-          format: 'sarif'
-          output: 'trivy-devcontainer-results.sarif'
-      
+          scan-type: "fs"
+          scan-ref: ".devcontainer"
+          format: "sarif"
+          output: "trivy-devcontainer-results.sarif"
+
       - name: Upload Trivy DevContainer scan results
         uses: github/codeql-action/upload-sarif@v2
         if: always()
         with:
-          sarif_file: 'trivy-devcontainer-results.sarif'
+          sarif_file: "trivy-devcontainer-results.sarif"
 
   # Security policy compliance
   compliance-check:
     name: Security Policy Compliance
     runs-on: ubuntu-latest
     if: github.event.inputs.scan_type == 'all' || github.event.inputs.scan_type == 'code' || github.event.inputs.scan_type == ''
-    
+
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Check security policy files
         run: |
           echo "## Security Policy Compliance" > compliance-report.md
           echo "" >> compliance-report.md
-          
+
           # Check for required security files
           files_to_check=(
             "SECURITY.md"
             ".github/SECURITY.md"
             "README.md"
           )
-          
+
           for file in "${files_to_check[@]}"; do
             if [[ -f "$file" ]]; then
               echo "✅ $file exists" >> compliance-report.md
@@ -208,12 +213,12 @@ jobs:
               echo "❌ $file missing" >> compliance-report.md
             fi
           done
-          
+
           echo "" >> compliance-report.md
-          
+
           # Check for sensitive patterns in code
           echo "### Sensitive Pattern Check" >> compliance-report.md
-          
+
           sensitive_patterns=(
             "password.*="
             "secret.*="
@@ -222,7 +227,7 @@ jobs:
             "aws_access_key"
             "aws_secret_key"
           )
-          
+
           for pattern in "${sensitive_patterns[@]}"; do
             matches=$(grep -r -i "$pattern" --include="*.py" --include="*.js" --include="*.ts" --include="*.md" . | grep -v node_modules | grep -v ".git" | wc -l)
             if [[ $matches -gt 0 ]]; then
@@ -231,7 +236,7 @@ jobs:
               echo "✅ No matches for pattern: $pattern" >> compliance-report.md
             fi
           done
-      
+
       - name: Upload compliance report
         uses: actions/upload-artifact@v4
         with:
@@ -243,22 +248,23 @@ jobs:
   security-summary:
     name: Security Scan Summary
     runs-on: ubuntu-latest
-    needs: [
-      python-dependency-scan,
-      secret-scan,
-      code-security-scan,
-      semgrep-scan,
-      devcontainer-security-scan,
-      compliance-check
-    ]
+    needs:
+      [
+        python-dependency-scan,
+        secret-scan,
+        code-security-scan,
+        semgrep-scan,
+        devcontainer-security-scan,
+        compliance-check,
+      ]
     if: always()
-    
+
     steps:
       - name: Download all security reports
         uses: actions/download-artifact@v4
         with:
           path: security-reports/
-      
+
       - name: Generate security summary
         run: |
           echo "## 🛡️ Security Scan Summary" >> $GITHUB_STEP_SUMMARY
@@ -267,7 +273,7 @@ jobs:
           echo "**Repository:** ${{ github.repository }}" >> $GITHUB_STEP_SUMMARY
           echo "**Commit:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          
+
           echo "| Scan Type | Status | Notes |" >> $GITHUB_STEP_SUMMARY
           echo "|-----------|--------|-------|" >> $GITHUB_STEP_SUMMARY
           echo "| Python Dependencies | ${{ needs.python-dependency-scan.result }} | Safety scan for vulnerabilities |" >> $GITHUB_STEP_SUMMARY
@@ -277,7 +283,7 @@ jobs:
           echo "| DevContainer | ${{ needs.devcontainer-security-scan.result }} | Trivy scan |" >> $GITHUB_STEP_SUMMARY
           echo "| Compliance | ${{ needs.compliance-check.result }} | Security policy check |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          
+
           # Overall security status
           failed_scans=0
           for status in "${{ needs.python-dependency-scan.result }}" "${{ needs.secret-scan.result }}" "${{ needs.code-security-scan.result }}" "${{ needs.semgrep-scan.result }}" "${{ needs.devcontainer-security-scan.result }}" "${{ needs.compliance-check.result }}"; do
@@ -285,7 +291,7 @@ jobs:
               ((failed_scans++))
             fi
           done
-          
+
           if [[ $failed_scans -eq 0 ]]; then
             echo "✅ **Overall Security Status: PASSED**" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
@@ -295,11 +301,11 @@ jobs:
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "**$failed_scans** security scan(s) failed. Please review the results and address any issues." >> $GITHUB_STEP_SUMMARY
           fi
-          
+
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### 📊 Security Reports" >> $GITHUB_STEP_SUMMARY
           echo "Security scan artifacts are available for download from this workflow run." >> $GITHUB_STEP_SUMMARY
-      
+
       - name: Create consolidated security report
         run: |
           mkdir -p consolidated-report
@@ -309,17 +315,17 @@ jobs:
           echo "Repository: ${{ github.repository }}" >> consolidated-report/SECURITY_REPORT.md
           echo "Commit: ${{ github.sha }}" >> consolidated-report/SECURITY_REPORT.md
           echo "" >> consolidated-report/SECURITY_REPORT.md
-          
+
           # Combine all security reports
           find security-reports/ -name "*.md" -exec cat {} + >> consolidated-report/SECURITY_REPORT.md || true
-      
+
       - name: Upload consolidated report
         uses: actions/upload-artifact@v4
         with:
           name: consolidated-security-report
           path: consolidated-report/
           retention-days: 90
-      
+
       - name: Notify on critical findings
         if: needs.python-dependency-scan.result == 'failure' || needs.secret-scan.result == 'failure'
         run: |
