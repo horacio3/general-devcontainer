@@ -9,6 +9,7 @@
     "source=ai-tool-cache-${devcontainerId},target=/home/node/.cache/ai-tools,type=volume",
     "source=ai-shared-config-${devcontainerId},target=/home/node/.ai-shared,type=volume"
   ],
+  "initializeCommand": ".devcontainer/init.sh",
   "remoteEnv": {
     "CLAUDE_CONFIG_DIR": "/home/node/.claude",
     "AWS_PROFILE": "${localEnv:AWS_PROFILE}",

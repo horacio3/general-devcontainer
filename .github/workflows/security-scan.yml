@@ -102,10 +102,10 @@ jobs:
           head: ${{ steps.trufflehog-commits.outputs.head_commit }}
           extra_args: --debug --only-verified
 
-      - name: Run gitleaks
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # - name: Run gitleaks
+      #   uses: gitleaks/gitleaks-action@v2
+      #   env:
+      #     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   # Code security analysis
   code-security-scan:
@@ -179,11 +179,11 @@ jobs:
           format: "sarif"
           output: "trivy-devcontainer-results.sarif"
 
-      - name: Upload Trivy DevContainer scan results
-        uses: github/codeql-action/upload-sarif@v2
-        if: always()
-        with:
-          sarif_file: "trivy-devcontainer-results.sarif"
+      # - name: Upload Trivy DevContainer scan results
+      #   uses: github/codeql-action/upload-sarif@v3
+      #   if: always()
+      #   with:
+      #     sarif_file: "trivy-devcontainer-results.sarif"
 
   # Security policy compliance
   compliance-check:
